@@ -1,0 +1,68 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.2/schema.json",
+  "schema_version": "v2.2",
+  "namespace": "entrarisk",
+  "name_for_human": "Entra ID Risk Analyzer",
+  "description_for_human": "Scan Entra ID applications for security risks and view audit findings.",
+  "description_for_model": "Use this plugin to scan live Microsoft Entra ID applications for expired secrets, missing owners, and overall security risk scores.",
+  "functions": [
+    {
+      "name": "getApplicationRisk",
+      "description": "Runs a live security risk scan for a specified Entra ID application.",
+      "capabilities": {
+        "response_semantics": {
+          "data_path": "$",
+          "properties": {
+            "title": "$.displayName",
+            "subtitle": "$.riskLevel"
+          },
+          "static_template": {
+            "type": "AdaptiveCard",
+            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+            "version": "1.5",
+            "body": [
+              {
+                "type": "TextBlock",
+                "text": "Entra ID Risk Report: ${displayName}",
+                "weight": "Bolder",
+                "size": "Medium"
+              },
+              {
+                "type": "FactSet",
+                "facts": [
+                  { "title": "Risk Level", "value": "${riskLevel}" },
+                  { "title": "Risk Score", "value": "${riskScore}" },
+                  { "title": "Status", "value": "${status}" }
+                ]
+              },
+              {
+                "type": "TextBlock",
+                "text": "Findings:",
+                "weight": "Bolder",
+                "spacing": "Medium"
+              },
+              {
+                "type": "TextBlock",
+                "text": "${join(findings, ', ')}",
+                "wrap": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "runtimes": [
+    {
+      "type": "OpenApi",
+      "auth": {
+        "type": "ApiKeyPluginVault",
+        "reference_id": "${API_KEY_REGISTRATION_ID}"
+      },
+      "spec": {
+        "url": "openapi.yaml"
+      },
+      "run_for_functions": ["getApplicationRisk"]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+openapi: 3.0.1
+info:
+  title: Entra ID Application Risk Plugin
+  description: Live Entra ID security risk scanner and historical SQL audit tracker.
+  version: 1.0.0
+servers:
+  - url: https://foundry-app-risk-api-2026.azurewebsites.net/api
+paths:
+  /GetApplicationRisk:
+    post:
+      operationId: getApplicationRisk
+      summary: Scan live Entra ID application security risk
+      description: Inspects live Microsoft Entra ID data for an application including secrets, certificates, owners, and risk score.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appName:
+                  type: string
+                  description: Exact or partial display name of the Entra ID application.
+              required:
+                - appName
+      responses:
+        "200":
+          description: Risk scan result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  displayName:
+                    type: string
+                  riskScore:
+                    type: integer
+                  riskLevel:
+                    type: string
+                  findings:
+                    type: array
+                    items:
+                      type: string
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-functions-key
+security:
+  - ApiKeyAuth: []
