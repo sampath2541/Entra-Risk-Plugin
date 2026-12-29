@@ -13,6 +13,7 @@ from semantic_kernel.connectors.ai.open_ai import (
 from semantic_kernel.connectors.ai.function_choice_behavior import FunctionChoiceBehavior
 from semantic_kernel.connectors.openapi_plugin import OpenAPIFunctionExecutionParameters
 from semantic_kernel.contents import ChatHistory
+from rag_plugin import PolicyRagPlugin
 
 load_dotenv()
 
@@ -23,16 +24,18 @@ state = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     kernel = Kernel()
+    api_version = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-04-01-preview")
 
     chat_service = AzureChatCompletion(
         service_id="azure-openai",
         deployment_name=os.environ["AZURE_OPENAI_DEPLOYMENT_NAME"],
         endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
         api_key=os.environ["AZURE_OPENAI_API_KEY"],
-        api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2025-04-01-preview"),
+        api_version=api_version,
     )
     kernel.add_service(chat_service)
 
+    # 1. Existing OpenAPI plugin (live Entra ID scan)
     http_client = httpx.AsyncClient(
         headers={"x-functions-key": os.environ["FUNC_KEY_GET_RISK"]},
         timeout=60.0,
@@ -46,11 +49,25 @@ async def lifespan(app: FastAPI):
         ),
     )
 
+    # 2. New Python RAG plugin (internal security policies)
+    rag_plugin = PolicyRagPlugin(
+        index_path="knowledge_index.json",
+        azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
+        api_key=os.environ["AZURE_OPENAI_API_KEY"],
+        api_version=api_version,
+        embedding_deployment=os.environ.get(
+            "AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-large"
+        ),
+    )
+    kernel.add_plugin(rag_plugin, plugin_name="policyrag")
+
     state["kernel"] = kernel
     state["chat_service"] = chat_service
     state["http_client"] = http_client
+    state["rag_plugin"] = rag_plugin
     yield
     await http_client.aclose()
+    await rag_plugin.close()
 
 
 app = FastAPI(title="Entra Risk Plugin Agent", lifespan=lifespan)
@@ -74,8 +91,11 @@ async def chat(req: ChatRequest, authorization: str = Header(default="")):
 
     history = ChatHistory()
     history.add_system_message(
-        "You are an Entra ID security analyst. Use the entrarisk plugin to scan "
-        "applications and present a concise Risk Summary, Key Findings, and Remediation."
+        "You are an Entra ID security analyst. "
+        "Use the `entrarisk` plugin to scan live Entra ID applications, and use the `policyrag` "
+        "plugin (`search_security_policy`) to check internal security rules, approval requirements, "
+        "and remediation SLAs. When citing policy rules, reference the chunk ID (e.g., [entra-security-policy-0]). "
+        "Present a concise Risk Summary, Policy Violations, and Remediation Plan."
     )
     history.add_user_message(req.message)
 

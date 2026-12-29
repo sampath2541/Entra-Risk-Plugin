@@ -3,3 +3,6 @@ uvicorn[standard]
 semantic-kernel
 python-dotenv
 httpx
+openai
+numpy
+pypdf

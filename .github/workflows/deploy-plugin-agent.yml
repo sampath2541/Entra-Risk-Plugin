@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "app.py"
+      - "rag_plugin.py"
+      - "knowledge_index.json"
       - "Dockerfile"
       - "openapi.yaml"
       - "ai-plugin.json"
