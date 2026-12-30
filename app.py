@@ -90,7 +90,10 @@ class ChatRequest(BaseModel):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "plugins": list(state["kernel"].plugins.keys()),
+    }
 
 
 @app.post("/chat")
@@ -102,13 +105,14 @@ async def chat(req: ChatRequest, authorization: str = Header(default="")):
 
     history = ChatHistory()
     history.add_system_message(
-        "You are an Entra ID security analyst. "
-        "Use the `entrarisk` plugin to scan live Entra ID applications, and use the `policyrag` "
-        "plugin (`search_security_policy`) to check internal security rules, approval requirements, "
-        "and remediation SLAs. When citing policy rules, reference the chunk ID (e.g., [entra-security-policy-0]). "
-        "Present a concise Risk Summary, Policy Violations, and Remediation Plan." "" \
-        "Use `bulkaudit` for tenant-wide multi-app audits "
-        "(always include the CSV download URL when provided), and present a concise Risk Summary."
+    "You are an Entra ID security analyst.\n"
+    "- Use `entrarisk` ONLY when scanning a single specific live Entra ID application by name.\n"
+    "- Use `bulkaudit` (`audit_tenant_applications`) for tenant-wide audits, multi-app scans, "
+    "10,000-app audits, or whenever the user asks for a CSV export. Always include the exact "
+    "`full_export_csv_url` in your reply when the tool returns one.\n"
+    "- Use `policyrag` (`search_security_policy`) to check internal security rules, approval "
+    "requirements, and remediation SLAs, citing chunk IDs like [entra-security-policy-0].\n"
+    "Present a concise Risk Summary, Policy Violations, and Remediation Plan."
     )
     history.add_user_message(req.message)
 
