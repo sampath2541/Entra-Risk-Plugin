@@ -61,6 +61,18 @@ async def lifespan(app: FastAPI):
         ),
     )
     kernel.add_plugin(rag_plugin, plugin_name="policyrag")
+    # 3. Register Bulk Audit plugin 
+    storage_conn = os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "").strip()
+    if storage_conn:
+        kernel.add_plugin(
+            BulkAuditPlugin(
+                storage_conn_str=storage_conn,
+                container_name=os.environ.get("EXPORT_CONTAINER_NAME", "risk-exports"),
+            ),
+            plugin_name="bulkaudit",
+        )
+    else:
+        print("WARNING: AZURE_STORAGE_CONNECTION_STRING is empty; bulkaudit plugin not loaded.")
 
     state["kernel"] = kernel
     state["chat_service"] = chat_service
@@ -70,16 +82,6 @@ async def lifespan(app: FastAPI):
     await http_client.aclose()
     await rag_plugin.close()
 
-    # 3. Register Bulk Audit plugin 
-    storage_conn = os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "")
-    if storage_conn:
-        kernel.add_plugin(
-            BulkAuditPlugin(
-                storage_conn_str=storage_conn,
-                container_name=os.environ.get("EXPORT_CONTAINER_NAME", "risk-exports"),
-            ),
-            plugin_name="bulkaudit",
-        )
 
 app = FastAPI(title="Entra Risk Plugin Agent", lifespan=lifespan)
 
