@@ -4,7 +4,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py rag_plugin.py openapi.yaml ai-plugin.json knowledge_index.json ./
+COPY app.py rag_plugin.py export_guardrail.py openapi.yaml ai-plugin.json knowledge_index.json ./
 
 EXPOSE 8000
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

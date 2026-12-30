@@ -6,3 +6,4 @@ httpx
 openai
 numpy
 pypdf
+azure-storage-blob

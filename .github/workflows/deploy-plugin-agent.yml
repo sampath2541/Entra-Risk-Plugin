@@ -13,6 +13,7 @@ on:
       - "ai-plugin.json"
       - "requirements.txt"
       - ".github/workflows/deploy-plugin-agent.yml"
+      - "export_guardrail.py"
 
 permissions:
   id-token: write

@@ -14,6 +14,7 @@ from semantic_kernel.connectors.ai.function_choice_behavior import FunctionChoic
 from semantic_kernel.connectors.openapi_plugin import OpenAPIFunctionExecutionParameters
 from semantic_kernel.contents import ChatHistory
 from rag_plugin import PolicyRagPlugin
+from export_guardrail import BulkAuditPlugin
 
 load_dotenv()
 
@@ -69,6 +70,16 @@ async def lifespan(app: FastAPI):
     await http_client.aclose()
     await rag_plugin.close()
 
+    # 3. Register Bulk Audit plugin 
+    storage_conn = os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "")
+    if storage_conn:
+        kernel.add_plugin(
+            BulkAuditPlugin(
+                storage_conn_str=storage_conn,
+                container_name=os.environ.get("EXPORT_CONTAINER_NAME", "risk-exports"),
+            ),
+            plugin_name="bulkaudit",
+        )
 
 app = FastAPI(title="Entra Risk Plugin Agent", lifespan=lifespan)
 
@@ -95,7 +106,9 @@ async def chat(req: ChatRequest, authorization: str = Header(default="")):
         "Use the `entrarisk` plugin to scan live Entra ID applications, and use the `policyrag` "
         "plugin (`search_security_policy`) to check internal security rules, approval requirements, "
         "and remediation SLAs. When citing policy rules, reference the chunk ID (e.g., [entra-security-policy-0]). "
-        "Present a concise Risk Summary, Policy Violations, and Remediation Plan."
+        "Present a concise Risk Summary, Policy Violations, and Remediation Plan." "" \
+        "Use `bulkaudit` for tenant-wide multi-app audits "
+        "(always include the CSV download URL when provided), and present a concise Risk Summary."
     )
     history.add_user_message(req.message)
 
